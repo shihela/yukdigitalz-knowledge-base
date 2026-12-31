@@ -29,6 +29,7 @@ $yukdigitalz_kb_options = array(
 	'yukdigitalz_kb_enable_reading_time',
 	'yukdigitalz_kb_enable_ai_chat',
 	'yukdigitalz_kb_enable_comments',
+	'yukdigitalz_kb_enable_doc_navigation',
 	'yukdigitalz_kb_enable_rate_limit',
 	'yukdigitalz_kb_rate_limit_count',
 	'yukdigitalz_kb_archive_posts_per_page',

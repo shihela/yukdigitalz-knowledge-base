@@ -259,11 +259,18 @@ function initSidebarAccordion() {
  */
 function initLiveSearch() {
 	const searchInput     = getElementByIdKB('yukdigitalz-kb-search-input');
+	const searchForm      = querySelectorKB('.yukdigitalz-kb-search-form');
 	const resultsContainer = querySelectorKB('.yukdigitalz-kb-search-results');
 	const spinner          = querySelectorKB('.yukdigitalz-kb-search-spinner');
 
 	if (!searchInput || !resultsContainer) {
 		return;
+	}
+
+	if (searchForm) {
+		searchForm.addEventListener('submit', function(e) {
+			e.preventDefault();
+		});
 	}
 
 	let debounceTimeout = null;
@@ -301,28 +308,56 @@ function initLiveSearch() {
 				}
 				focusedIndex = -1;
 
-				if (data.success && data.data.length > 0) {
-					let html = '<ul class="yukdigitalz-kb-search-results-list" role="listbox">';
+				if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+					resultsContainer.textContent = '';
+					const list = document.createElement('ul');
+					list.className = 'yukdigitalz-kb-search-results-list';
+					list.setAttribute('role', 'listbox');
+
 					data.data.forEach((item, index) => {
-						html += `
-							<li id="search-result-${index}" class="yukdigitalz-kb-search-result-item" role="option" data-url="${item.permalink}">
-								<a href="${item.permalink}">
-									${item.category ? `<span class="yukdigitalz-kb-result-cat">${item.category}</span>` : ''}
-									<div class="yukdigitalz-kb-result-title">${item.title}</div>
-									${item.excerpt ? `<div class="yukdigitalz-kb-result-excerpt">${item.excerpt}</div>` : ''}
-								</a>
-							</li>
-						`;
+						const rawUrl = typeof item.permalink === 'string' ? item.permalink.trim() : '';
+						const safeUrl = /^(https?:\/\/|\/)/i.test(rawUrl) ? rawUrl : '#';
+
+						const li = document.createElement('li');
+						li.id = `search-result-${index}`;
+						li.className = 'yukdigitalz-kb-search-result-item';
+						li.setAttribute('role', 'option');
+						li.setAttribute('data-url', safeUrl);
+
+						const link = document.createElement('a');
+						link.href = safeUrl;
+
+						if (item.category) {
+							const catSpan = document.createElement('span');
+							catSpan.className = 'yukdigitalz-kb-result-cat';
+							catSpan.textContent = item.category;
+							link.appendChild(catSpan);
+						}
+
+						const titleDiv = document.createElement('div');
+						titleDiv.className = 'yukdigitalz-kb-result-title';
+						titleDiv.textContent = item.title || '';
+						link.appendChild(titleDiv);
+
+						if (item.excerpt) {
+							const excerptDiv = document.createElement('div');
+							excerptDiv.className = 'yukdigitalz-kb-result-excerpt';
+							excerptDiv.textContent = item.excerpt;
+							link.appendChild(excerptDiv);
+						}
+
+						li.appendChild(link);
+						list.appendChild(li);
 					});
-					html += '</ul>';
-					resultsContainer.innerHTML = html;
+
+					resultsContainer.appendChild(list);
 					resultsContainer.style.display = 'block';
 				} else {
-					resultsContainer.innerHTML = `
-						<div class="yukdigitalz-kb-search-no-results">
-							${data.data && data.data.message ? data.data.message : yukdigitalz_kb_vars.strings.search_no_res}
-						</div>
-					`;
+					resultsContainer.textContent = '';
+					const noResDiv = document.createElement('div');
+					noResDiv.className = 'yukdigitalz-kb-search-no-results';
+					noResDiv.textContent = (data.data && data.data.message) ? data.data.message : yukdigitalz_kb_vars.strings.search_no_res;
+					resultsContainer.appendChild(noResDiv);
 					resultsContainer.style.display = 'block';
 				}
 			})
@@ -330,7 +365,11 @@ function initLiveSearch() {
 				if (spinner) {
 					spinner.style.display = 'none';
 				}
-				resultsContainer.innerHTML = `<div class="yukdigitalz-kb-search-error">${yukdigitalz_kb_vars.strings.voting_error}</div>`;
+				resultsContainer.textContent = '';
+				const errDiv = document.createElement('div');
+				errDiv.className = 'yukdigitalz-kb-search-error';
+				errDiv.textContent = yukdigitalz_kb_vars.strings.voting_error;
+				resultsContainer.appendChild(errDiv);
 				resultsContainer.style.display = 'block';
 			});
 		}, 300);

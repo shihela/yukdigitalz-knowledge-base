@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 	// Drag and drop for Category Reordering
 	const orderList = document.querySelector('.yukdigitalz-kb-order-list');
-	const orderInput = document.getElementById('yukdigitalz-kb-category_order_input');
+	const orderInput = document.getElementById('yukdigitalz_kb_category_order_input');
 
 	if (orderList && orderInput) {
 		const items = orderList.querySelectorAll('li');
@@ -88,13 +88,14 @@ document.addEventListener('DOMContentLoaded', function() {
 	// Clear Search Logs AJAX Action
 	const clearLogsBtn = document.getElementById('yukdigitalz-kb-clear-logs-btn');
 	if (clearLogsBtn && typeof yukdigitalz_kb_admin_vars !== 'undefined') {
+		const strings = yukdigitalz_kb_admin_vars.strings || {};
 		clearLogsBtn.addEventListener('click', function() {
-			if (!confirm('Are you sure you want to clear all search logs?')) {
+			if (!confirm(strings.confirm_clear_logs || 'Are you sure you want to clear all search logs?')) {
 				return;
 			}
 			
 			clearLogsBtn.setAttribute('disabled', 'disabled');
-			clearLogsBtn.textContent = 'Clearing...';
+			clearLogsBtn.textContent = strings.clearing || 'Clearing...';
 			
 			const formData = new FormData();
 			formData.append('action', 'yukdigitalz_kb_clear_search_logs');
@@ -109,15 +110,15 @@ document.addEventListener('DOMContentLoaded', function() {
 				if (data.success) {
 					window.location.reload();
 				} else {
-					alert(data.data.message || 'Error clearing logs.');
+					alert((data.data && data.data.message) || strings.clear_error || 'Error clearing logs.');
 					clearLogsBtn.removeAttribute('disabled');
-					clearLogsBtn.textContent = 'Clear Search Logs';
+					clearLogsBtn.textContent = strings.clear_logs || 'Clear Search Logs';
 				}
 			})
 			.catch(() => {
-				alert('Connection error. Please try again.');
+				alert(strings.connection_error || 'Connection error. Please try again.');
 				clearLogsBtn.removeAttribute('disabled');
-				clearLogsBtn.textContent = 'Clear Search Logs';
+				clearLogsBtn.textContent = strings.clear_logs || 'Clear Search Logs';
 			});
 		});
 	}

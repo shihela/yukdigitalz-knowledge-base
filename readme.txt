@@ -2,9 +2,9 @@
 Contributors: shihela
 Tags: knowledge base, documentation, wiki, docs, rag ai assistant
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,18 @@ This plugin supports optional third-party integrations:
 3. Slide-out RAG AI Chat Assistant drawer interface.
 
 == Changelog ==
+
+= 1.2.1 =
+* Verified and upgraded full compatibility with WordPress 7.2 ("Vince") and PHP 7.4 through PHP 8.6.
+* Improved Block Theme (FSE) header and footer rendering using native `wp:template-part` blocks to avoid legacy `header.php`/`footer.php` deprecation notices.
+* Fixed drag-and-drop Category Order saving in Admin Settings (element ID mismatch in admin JavaScript).
+* Hardened AI Chat security: upgraded IP rate-limiting hash to true SHA-256 with `wp_salt()`, capped conversation history length, and improved `wp_ai_client_prompt` Throwable error handling.
+* Hardened Helpfulness Voting endpoint to strictly validate published `yukdigitalz_kb_doc` posts before updating vote counters.
+* Fixed missing `wp_reset_postdata()` after RAG context query in AI Chat AJAX handler.
+* Hardened frontend Live Search results rendering against DOM XSS by constructing DOM elements safely.
+* Added documented theme template override path support (`your-theme/yukdigitalz-kb/`) alongside legacy root-level template overrides.
+* Registered `_yukdigitalz_kb_video_url` post meta via `register_post_meta()` for Block Editor and REST API compatibility.
+* Localized admin confirmation and status strings and added missing `yukdigitalz_kb_enable_doc_navigation` cleanup in `uninstall.php`.
 
 = 1.2.0 =
 * Added Video Tutorial Documentation feature: dedicated Video Walkthrough meta box for YouTube, Vimeo, and WordPress oEmbed links.

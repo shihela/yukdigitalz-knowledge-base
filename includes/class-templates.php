@@ -46,11 +46,12 @@ class Templates {
 	 */
 	public function load_single_template( $template ) {
 		if ( get_post_type() === 'yukdigitalz_kb_doc' ) {
-			// Locate theme-level overrides first
-			$theme_file = locate_template( array( 'single-yukdigitalz_kb_doc.php' ) );
-			if ( ! $theme_file ) {
-				return YUKDIGITALZ_KB_PATH . 'templates/single-doc.php';
+			// Locate theme-level overrides first (documented yukdigitalz-kb/ folder + legacy root override)
+			$theme_file = locate_template( array( 'yukdigitalz-kb/single-doc.php', 'single-yukdigitalz_kb_doc.php' ) );
+			if ( $theme_file ) {
+				return $theme_file;
 			}
+			return YUKDIGITALZ_KB_PATH . 'templates/single-doc.php';
 		}
 		return $template;
 	}
@@ -63,10 +64,11 @@ class Templates {
 	 */
 	public function load_archive_template( $template ) {
 		if ( is_post_type_archive( 'yukdigitalz_kb_doc' ) ) {
-			$theme_file = locate_template( array( 'archive-yukdigitalz_kb_doc.php' ) );
-			if ( ! $theme_file ) {
-				return YUKDIGITALZ_KB_PATH . 'templates/archive-doc.php';
+			$theme_file = locate_template( array( 'yukdigitalz-kb/archive-doc.php', 'archive-yukdigitalz_kb_doc.php' ) );
+			if ( $theme_file ) {
+				return $theme_file;
 			}
+			return YUKDIGITALZ_KB_PATH . 'templates/archive-doc.php';
 		}
 		return $template;
 	}
@@ -93,12 +95,12 @@ class Templates {
 
 			// Allow themes to override parent or child category templates separately if desired
 			if ( $has_children ) {
-				$theme_file = locate_template( array( 'taxonomy-yukdigitalz_kb_cat-parent.php', 'taxonomy-yukdigitalz_kb_cat.php' ) );
+				$theme_file = locate_template( array( 'yukdigitalz-kb/taxonomy-doc-cat-parent.php', 'yukdigitalz-kb/taxonomy-doc-cat.php', 'taxonomy-yukdigitalz_kb_cat-parent.php', 'taxonomy-yukdigitalz_kb_cat.php' ) );
 				if ( $theme_file ) {
 					return $theme_file;
 				}
 			} else {
-				$theme_file = locate_template( array( 'taxonomy-yukdigitalz_kb_cat-child.php', 'taxonomy-yukdigitalz_kb_cat.php' ) );
+				$theme_file = locate_template( array( 'yukdigitalz-kb/taxonomy-doc-cat-child.php', 'yukdigitalz-kb/taxonomy-doc-cat.php', 'taxonomy-yukdigitalz_kb_cat-child.php', 'taxonomy-yukdigitalz_kb_cat.php' ) );
 				if ( $theme_file ) {
 					return $theme_file;
 				}
@@ -110,52 +112,62 @@ class Templates {
 	}
 
 	/**
-	 * Safe header loader supporting both classic and custom/FSE themes.
+	 * Safe header loader supporting both Classic and Block/FSE themes (WordPress 7.2+).
 	 *
 	 * @param string|null $name Name of the specific header template.
 	 * @param array       $args Arguments to pass to the header template.
 	 */
 	public static function get_header( $name = null, $args = array() ) {
-		// If the theme supports FSE (Block Theme) or has a physical header.php file
-		if ( function_exists( 'wp_is_block_theme' ) && call_user_func( 'wp_is_block_theme' ) ) {
+		// Classic theme with physical header.php file
+		if ( ! empty( locate_template( 'header.php' ) ) ) {
 			get_header( $name, $args );
-		} elseif ( ! empty( locate_template( 'header.php' ) ) ) {
-			get_header( $name, $args );
-		} else {
-			?>
-			<!DOCTYPE html>
-			<html <?php language_attributes(); ?>>
-			<head>
-				<meta charset="<?php bloginfo( 'charset' ); ?>">
-				<meta name="viewport" content="width=device-width, initial-scale=1">
-				<?php wp_head(); ?>
-			</head>
-			<body <?php body_class(); ?>>
-			<?php
-			wp_body_open();
+			return;
+		}
+
+		// Block Theme (FSE): pre-render header template part before wp_head() so block styles enqueue cleanly
+		$block_header = '';
+		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() && function_exists( 'do_blocks' ) ) {
+			$block_header = do_blocks( '<!-- wp:template-part {"slug":"header","tagName":"header"} /-->' );
+		}
+		?>
+		<!DOCTYPE html>
+		<html <?php language_attributes(); ?>>
+		<head>
+			<meta charset="<?php bloginfo( 'charset' ); ?>">
+			<meta name="viewport" content="width=device-width, initial-scale=1">
+			<?php wp_head(); ?>
+		</head>
+		<body <?php body_class(); ?>>
+		<?php
+		wp_body_open();
+		if ( ! empty( $block_header ) ) {
+			echo '<div class="wp-site-blocks">';
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by core do_blocks() from active theme template part.
+			echo $block_header;
 		}
 	}
 
 	/**
-	 * Safe footer loader supporting both classic and custom/FSE themes.
+	 * Safe footer loader supporting both Classic and Block/FSE themes (WordPress 7.2+).
 	 *
 	 * @param string|null $name Name of the specific footer template.
 	 * @param array       $args Arguments to pass to the footer template.
 	 */
 	public static function get_footer( $name = null, $args = array() ) {
-		// If the theme supports FSE (Block Theme) or has a physical footer.php file
-		if ( function_exists( 'wp_is_block_theme' ) && call_user_func( 'wp_is_block_theme' ) ) {
+		// Classic theme with physical footer.php file
+		if ( ! empty( locate_template( 'footer.php' ) ) ) {
 			get_footer( $name, $args );
-		} elseif ( ! empty( locate_template( 'footer.php' ) ) ) {
-			get_footer( $name, $args );
-		} else {
-			/**
-			 * Prevents the WordPress deprecated message when the theme has no footer.php
-			 * You must call wp_footer() so other scripts/styles can load properly.
-			 */
-			wp_footer();
-			echo '</body></html>'; // Close standard tags
+			return;
 		}
+
+		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() && function_exists( 'do_blocks' ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by core do_blocks() from active theme template part.
+			echo do_blocks( '<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->' );
+			echo '</div>';
+		}
+
+		wp_footer();
+		echo '</body></html>';
 	}
 
 	/**
@@ -174,9 +186,11 @@ class Templates {
 			return $categories;
 		}
 
+		$order = array_map( 'intval', $order );
+
 		usort( $categories, function( $a, $b ) use ( $order ) {
-			$pos_a = array_search( $a->term_id, $order );
-			$pos_b = array_search( $b->term_id, $order );
+			$pos_a = array_search( (int) $a->term_id, $order, true );
+			$pos_b = array_search( (int) $b->term_id, $order, true );
 
 			if ( $pos_a === false ) {
 				$pos_a = 9999;
@@ -365,10 +379,12 @@ class Templates {
 
 							// Query posts for this specific child category (don't include sub-children)
 							$child_docs_query = new \WP_Query( array(
-								'post_type'      => 'yukdigitalz_kb_doc',
-								'post_status'    => 'publish',
-								'posts_per_page' => -1,
-								'tax_query'      => array(
+								'post_type'              => 'yukdigitalz_kb_doc',
+								'post_status'            => 'publish',
+								'posts_per_page'         => -1,
+								'no_found_rows'          => true,
+								'update_post_term_cache' => false,
+								'tax_query'              => array(
 									array(
 										'taxonomy'         => 'yukdigitalz_kb_cat',
 										'field'            => 'term_id',
@@ -430,10 +446,12 @@ class Templates {
 
 						// Also check if top_cat has direct posts (assigned specifically to top_cat)
 						$top_direct_docs_query = new \WP_Query( array(
-							'post_type'      => 'yukdigitalz_kb_doc',
-							'post_status'    => 'publish',
-							'posts_per_page' => -1,
-							'tax_query'      => array(
+							'post_type'              => 'yukdigitalz_kb_doc',
+							'post_status'            => 'publish',
+							'posts_per_page'         => -1,
+							'no_found_rows'          => true,
+							'update_post_term_cache' => false,
+							'tax_query'              => array(
 								array(
 									'taxonomy'         => 'yukdigitalz_kb_cat',
 									'field'            => 'term_id',
@@ -471,10 +489,12 @@ class Templates {
 					} else {
 						// Top category HAS NO child categories - list its direct posts
 						$top_docs_query = new \WP_Query( array(
-							'post_type'      => 'yukdigitalz_kb_doc',
-							'post_status'    => 'publish',
-							'posts_per_page' => -1,
-							'tax_query'      => array(
+							'post_type'              => 'yukdigitalz_kb_doc',
+							'post_status'            => 'publish',
+							'posts_per_page'         => -1,
+							'no_found_rows'          => true,
+							'update_post_term_cache' => false,
+							'tax_query'              => array(
 								array(
 									'taxonomy' => 'yukdigitalz_kb_cat',
 									'field'    => 'term_id',

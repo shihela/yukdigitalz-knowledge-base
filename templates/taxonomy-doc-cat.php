@@ -16,7 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 \Shihela\YukdigitalzKnowledgeBase\Templates::get_header();
 
 $yukdigitalz_kb_current_term    = get_queried_object();
-$yukdigitalz_kb_current_term_id = $yukdigitalz_kb_current_term->term_id;
+$yukdigitalz_kb_current_term_id = ( $yukdigitalz_kb_current_term instanceof \WP_Term ) ? (int) $yukdigitalz_kb_current_term->term_id : 0;
+$yukdigitalz_kb_term_name       = ( $yukdigitalz_kb_current_term instanceof \WP_Term ) ? $yukdigitalz_kb_current_term->name : '';
+$yukdigitalz_kb_term_desc       = ( $yukdigitalz_kb_current_term instanceof \WP_Term ) ? $yukdigitalz_kb_current_term->description : '';
+$yukdigitalz_kb_term_parent     = ( $yukdigitalz_kb_current_term instanceof \WP_Term ) ? (int) $yukdigitalz_kb_current_term->parent : 0;
 $yukdigitalz_kb_enable_ai_chat  = get_option( 'yukdigitalz_kb_enable_ai_chat', 1 );
 $yukdigitalz_kb_primary_color   = sanitize_hex_color( get_option( 'yukdigitalz_kb_primary_color', '#2563eb' ) ) ?: '#2563eb';
 $yukdigitalz_kb_secondary_color = sanitize_hex_color( get_option( 'yukdigitalz_kb_secondary_color', '#1d4ed8' ) ) ?: '#1d4ed8';
@@ -59,8 +62,8 @@ if ( ! empty( $yukdigitalz_kb_subcats ) && ! is_wp_error( $yukdigitalz_kb_subcat
 			<a href="<?php echo esc_url( get_post_type_archive_link( 'yukdigitalz_kb_doc' ) ); ?>"><?php esc_html_e( 'Docs', 'yukdigitalz-knowledge-base' ); ?></a>
 			<?php
 			// Render parent categories chain if nested
-			if ( ! empty( $yukdigitalz_kb_current_term->parent ) ) {
-				$yukdigitalz_kb_ancestors = get_ancestors( $yukdigitalz_kb_current_term->term_id, 'yukdigitalz_kb_cat', 'taxonomy' );
+			if ( ! empty( $yukdigitalz_kb_term_parent ) ) {
+				$yukdigitalz_kb_ancestors = get_ancestors( $yukdigitalz_kb_current_term_id, 'yukdigitalz_kb_cat', 'taxonomy' );
 				if ( ! empty( $yukdigitalz_kb_ancestors ) && is_array( $yukdigitalz_kb_ancestors ) ) {
 					$yukdigitalz_kb_ancestors = array_reverse( $yukdigitalz_kb_ancestors );
 					foreach ( $yukdigitalz_kb_ancestors as $yukdigitalz_kb_ancestor_id ) {
@@ -74,15 +77,15 @@ if ( ! empty( $yukdigitalz_kb_subcats ) && ! is_wp_error( $yukdigitalz_kb_subcat
 			}
 			?>
 			<span class="yukdigitalz-kb-breadcrumb-sep" aria-hidden="true">/</span>
-			<span class="yukdigitalz-kb-breadcrumb-current" aria-current="page"><?php echo esc_html( $yukdigitalz_kb_current_term->name ); ?></span>
+			<span class="yukdigitalz-kb-breadcrumb-current" aria-current="page"><?php echo esc_html( $yukdigitalz_kb_term_name ); ?></span>
 		</nav>
 
 		<!-- Archive Header -->
 		<header class="yukdigitalz-kb-archive-header">
 			<div class="yukdigitalz-kb-article-header-left">
-				<h1 class="yukdigitalz-kb-article-title"><?php echo esc_html( $yukdigitalz_kb_current_term->name ); ?></h1>
-				<?php if ( ! empty( $yukdigitalz_kb_current_term->description ) ) : ?>
-					<p class="yukdigitalz-kb-category-description" style="color: var(--yukdigitalz-kb-text-muted); font-size: 1.05rem; margin-top: 8px; line-height: 1.6;"><?php echo esc_html( $yukdigitalz_kb_current_term->description ); ?></p>
+				<h1 class="yukdigitalz-kb-article-title"><?php echo esc_html( $yukdigitalz_kb_term_name ); ?></h1>
+				<?php if ( ! empty( $yukdigitalz_kb_term_desc ) ) : ?>
+					<p class="yukdigitalz-kb-category-description" style="color: var(--yukdigitalz-kb-text-muted); font-size: 1.05rem; margin-top: 8px; line-height: 1.6;"><?php echo esc_html( $yukdigitalz_kb_term_desc ); ?></p>
 				<?php elseif ( $yukdigitalz_kb_is_parent ) : ?>
 					<p class="yukdigitalz-kb-category-description" style="color: var(--yukdigitalz-kb-text-muted); font-size: 1.05rem; margin-top: 8px; line-height: 1.6;"><?php esc_html_e( 'Select a product below to explore comprehensive guides and technical documentation.', 'yukdigitalz-knowledge-base' ); ?></p>
 				<?php endif; ?>
@@ -295,7 +298,7 @@ if ( ! empty( $yukdigitalz_kb_subcats ) && ! is_wp_error( $yukdigitalz_kb_subcat
 						</div>
 					</div>
 				</div>
-				<form class="yukdigitalz-kb-ai-chat-form" onsubmit="event.preventDefault();">
+				<form class="yukdigitalz-kb-ai-chat-form">
 					<input type="text" placeholder="<?php esc_attr_e( 'Ask a question...', 'yukdigitalz-knowledge-base' ); ?>" class="yukdigitalz-kb-ai-chat-input" required />
 					<button type="submit" class="yukdigitalz-kb-ai-chat-submit" aria-label="<?php esc_attr_e( 'Send message', 'yukdigitalz-knowledge-base' ); ?>">
 						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-send" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>

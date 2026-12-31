@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 \Shihela\YukdigitalzKnowledgeBase\Templates::get_header();
 
 $yukdigitalz_kb_current_post_id = get_the_ID();
+$yukdigitalz_kb_can_view_doc    = (bool) apply_filters( 'yukdigitalz_kb_can_view_doc', true, $yukdigitalz_kb_current_post_id );
 
 // Read config options
 $yukdigitalz_kb_enable_feedback     = get_option( 'yukdigitalz_kb_enable_feedback', 1 );
@@ -34,7 +35,7 @@ if ( ! empty( $yukdigitalz_kb_terms ) && ! is_wp_error( $yukdigitalz_kb_terms ) 
 }
 
 // Calculate reading time
-$yukdigitalz_kb_content       = get_post_field( 'post_content', $yukdigitalz_kb_current_post_id );
+$yukdigitalz_kb_content       = (string) get_post_field( 'post_content', $yukdigitalz_kb_current_post_id );
 $yukdigitalz_kb_word_count    = str_word_count( wp_strip_all_tags( $yukdigitalz_kb_content ) );
 $yukdigitalz_kb_reading_time  = ceil( $yukdigitalz_kb_word_count / 200 ); // Average 200 words per minute
 if ( $yukdigitalz_kb_reading_time < 1 ) {
@@ -110,7 +111,7 @@ $yukdigitalz_kb_accent_color    = sanitize_hex_color( get_option( 'yukdigitalz_k
 
 			<!-- Video Walkthrough Player (if configured) -->
 			<?php
-			$yukdigitalz_kb_video_url = get_post_meta( $yukdigitalz_kb_current_post_id, '_yukdigitalz_kb_video_url', true );
+			$yukdigitalz_kb_video_url = $yukdigitalz_kb_can_view_doc ? get_post_meta( $yukdigitalz_kb_current_post_id, '_yukdigitalz_kb_video_url', true ) : '';
 			if ( ! empty( $yukdigitalz_kb_video_url ) ) :
 				$yukdigitalz_kb_video_embed = wp_oembed_get( esc_url( $yukdigitalz_kb_video_url ), array( 'width' => 1200 ) );
 				if ( $yukdigitalz_kb_video_embed ) :
@@ -127,7 +128,7 @@ $yukdigitalz_kb_accent_color    = sanitize_hex_color( get_option( 'yukdigitalz_k
 			?>
 
 			<!-- Dynamic Table of Contents Injected Here -->
-			<?php if ( $yukdigitalz_kb_enable_toc ) : ?>
+			<?php if ( $yukdigitalz_kb_enable_toc && $yukdigitalz_kb_can_view_doc ) : ?>
 				<nav class="yukdigitalz-kb-toc-wrapper" aria-label="<?php esc_attr_e( 'Table of contents', 'yukdigitalz-knowledge-base' ); ?>">
 					<h2 class="yukdigitalz-kb-toc-title"><?php esc_html_e( 'Table of Contents', 'yukdigitalz-knowledge-base' ); ?></h2>
 					<div id="yukdigitalz-kb-toc-content"></div>
@@ -140,7 +141,7 @@ $yukdigitalz_kb_accent_color    = sanitize_hex_color( get_option( 'yukdigitalz_k
 			</div>
 
 			<!-- Helpfulness Vote Widget -->
-			<?php if ( $yukdigitalz_kb_enable_feedback ) : ?>
+			<?php if ( $yukdigitalz_kb_enable_feedback && $yukdigitalz_kb_can_view_doc ) : ?>
 				<?php
 				$yukdigitalz_kb_helpful_count     = (int) get_post_meta( $yukdigitalz_kb_current_post_id, '_yukdigitalz_kb_helpful_votes', true );
 				$yukdigitalz_kb_not_helpful_count = (int) get_post_meta( $yukdigitalz_kb_current_post_id, '_yukdigitalz_kb_not_helpful_votes', true );
@@ -244,7 +245,7 @@ $yukdigitalz_kb_accent_color    = sanitize_hex_color( get_option( 'yukdigitalz_k
 						</div>
 					</div>
 				</div>
-				<form class="yukdigitalz-kb-ai-chat-form" onsubmit="event.preventDefault();">
+				<form class="yukdigitalz-kb-ai-chat-form">
 					<input type="text" placeholder="<?php esc_attr_e( 'Ask a question...', 'yukdigitalz-knowledge-base' ); ?>" class="yukdigitalz-kb-ai-chat-input" required />
 					<button type="submit" class="yukdigitalz-kb-ai-chat-submit" aria-label="<?php esc_attr_e( 'Send message', 'yukdigitalz-knowledge-base' ); ?>">
 						<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-send" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>

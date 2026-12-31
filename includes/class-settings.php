@@ -126,6 +126,9 @@ class Settings {
 		if ( is_array( $input ) ) {
 			return array_map( 'absint', $input );
 		}
+		if ( ! is_string( $input ) ) {
+			return array();
+		}
 		$decoded = json_decode( $input, true );
 		if ( ! is_array( $decoded ) ) {
 			return array();
@@ -191,7 +194,7 @@ class Settings {
 						</div>
 						<div class="yukdigitalz-kb-brand-meta">
 							<span class="yukdigitalz-kb-brand-name">Yukdigitalz KB</span>
-							<span class="yukdigitalz-kb-brand-version">v<?php echo esc_html( defined( 'YUKDIGITALZ_KB_VERSION' ) ? YUKDIGITALZ_KB_VERSION : '1.1.0' ); ?> Free</span>
+							<span class="yukdigitalz-kb-brand-version">v<?php echo esc_html( defined( 'YUKDIGITALZ_KB_VERSION' ) ? YUKDIGITALZ_KB_VERSION : '1.2.1' ); ?> Free</span>
 						</div>
 					</div>
 					<nav class="nav-tab-wrapper yukdigitalz-kb-nav-tabs">
@@ -376,7 +379,7 @@ class Settings {
 									<legend class="screen-reader-text"><span><?php esc_html_e( 'Enable AI Chat Assistant', 'yukdigitalz-knowledge-base' ); ?></span></legend>
 									<label for="yukdigitalz_kb_enable_ai_chat">
 										<input name="yukdigitalz_kb_enable_ai_chat" type="checkbox" id="yukdigitalz_kb_enable_ai_chat" value="1" <?php checked( 1, get_option( 'yukdigitalz_kb_enable_ai_chat', 1 ) ); ?> />
-										<?php esc_html_e( 'Embed a RAG-based AI Chat Assistant (using Gemini) inside the sidebar tabs.', 'yukdigitalz-knowledge-base' ); ?>
+										<?php esc_html_e( 'Enable the slide-over RAG AI Chat Assistant powered by the native WordPress AI Client.', 'yukdigitalz-knowledge-base' ); ?>
 									</label>
 								</fieldset>
 							</td>
@@ -427,7 +430,7 @@ class Settings {
 							<th scope="row"><label for="yukdigitalz_kb_rate_limit_count"><?php esc_html_e( 'Max Queries Per Hour', 'yukdigitalz-knowledge-base' ); ?></label></th>
 							<td>
 								<input name="yukdigitalz_kb_rate_limit_count" type="number" id="yukdigitalz_kb_rate_limit_count" value="<?php echo esc_attr( get_option( 'yukdigitalz_kb_rate_limit_count', 20 ) ); ?>" min="1" class="small-text" />
-								<p class="description"><?php esc_html_e( 'The maximum number of questions an anonymous user (based on their Samaran/Hashed IP) can ask per hour.', 'yukdigitalz-knowledge-base' ); ?></p>
+								<p class="description"><?php esc_html_e( 'The maximum number of questions an anonymous user (based on their anonymized SHA-256 hashed IP) can ask per hour.', 'yukdigitalz-knowledge-base' ); ?></p>
 							</td>
 						</tr>
 					</table>

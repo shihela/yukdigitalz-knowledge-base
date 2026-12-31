@@ -18,6 +18,7 @@ class CPT {
 		add_action( 'init', array( $this, 'register_rewrite_tags' ), 8 );
 		add_action( 'init', array( $this, 'register_post_type' ), 9 );
 		add_action( 'init', array( $this, 'register_taxonomy' ), 10 );
+		add_action( 'init', array( $this, 'register_post_meta' ), 10 );
 		add_action( 'init', array( $this, 'add_custom_rewrite_rules' ), 11 );
 		add_filter( 'post_type_link', array( $this, 'filter_post_type_link' ), 10, 2 );
 		add_filter( 'request', array( $this, 'resolve_request_collision' ) );
@@ -172,32 +173,52 @@ class CPT {
 	}
 
 	/**
+	 * Registers custom post meta for Block Editor & REST API compatibility (WordPress 7.2+).
+	 */
+	public function register_post_meta() {
+		register_post_meta(
+			'yukdigitalz_kb_doc',
+			'_yukdigitalz_kb_video_url',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'esc_url_raw',
+				'auth_callback'     => function() {
+					return current_user_can( 'edit_posts' );
+				},
+			)
+		);
+	}
+
+	/**
 	 * Adds explicit rewrite rules ensuring the unified base slug routes
 	 * correctly between documentation archives, categories, pagination, and single articles.
 	 */
 	public function add_custom_rewrite_rules() {
-		$slug = get_option( 'yukdigitalz_kb_slug', 'docs' );
+		$slug = sanitize_title( (string) get_option( 'yukdigitalz_kb_slug', 'docs' ) );
 		if ( empty( $slug ) ) {
 			$slug = 'docs';
 		}
+		$quoted_slug = preg_quote( $slug, '/' );
 
 		// 1. Pagination for category archives: e.g. docs/{category}/page/{n}/
 		add_rewrite_rule(
-			'^' . $slug . '/(.+?)/page/?([0-9]{1,})/?$',
+			'^' . $quoted_slug . '/(.+?)/page/?([0-9]{1,})/?$',
 			'index.php?yukdigitalz_kb_cat=$matches[1]&paged=$matches[2]',
 			'top'
 		);
 
 		// 2. Single doc matching category and doc slug: e.g. docs/{category}/{post}/
 		add_rewrite_rule(
-			'^' . $slug . '/(.+?)/([^/]+)/?$',
+			'^' . $quoted_slug . '/(.+?)/([^/]+)/?$',
 			'index.php?yukdigitalz_kb_cat=$matches[1]&yukdigitalz_kb_doc=$matches[2]',
 			'top'
 		);
 
 		// 3. Category archive: e.g. docs/{category}/
 		add_rewrite_rule(
-			'^' . $slug . '/(.+?)/?$',
+			'^' . $quoted_slug . '/(.+?)/?$',
 			'index.php?yukdigitalz_kb_cat=$matches[1]',
 			'top'
 		);

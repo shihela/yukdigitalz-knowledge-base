@@ -53,7 +53,7 @@ class Shortcode {
 				<p class="yukdigitalz-kb-subtitle"><?php esc_html_e( 'Find guides, tutorials, and answers to your questions.', 'yukdigitalz-knowledge-base' ); ?></p>
 				
 				<div class="yukdigitalz-kb-search-container">
-					<form class="yukdigitalz-kb-search-form" action="" method="get" role="search" onsubmit="event.preventDefault();">
+					<form class="yukdigitalz-kb-search-form" action="" method="get" role="search">
 						<label for="yukdigitalz-kb-search-input" class="screen-reader-text"><?php esc_html_e( 'Search documentation', 'yukdigitalz-knowledge-base' ); ?></label>
 						<span class="yukdigitalz-kb-search-icon">
 							<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-search" aria-hidden="true" style="width: 20px; height: 20px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>

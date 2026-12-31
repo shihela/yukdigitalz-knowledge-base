@@ -47,8 +47,10 @@ class Ajax {
 			'post_type'      => 'yukdigitalz_kb_doc',
 			'post_status'    => 'publish',
 			'posts_per_page' => 10,
+			'no_found_rows'  => true,
 			's'              => $query_str,
 		);
+		$args = apply_filters( 'yukdigitalz_kb_search_query_args', $args, $query_str );
 
 		$search_query = new \WP_Query( $args );
 		$results = array();
@@ -61,10 +63,10 @@ class Ajax {
 
 				$results[] = array(
 					'id'        => get_the_ID(),
-					'title'     => esc_html( get_the_title() ),
-					'permalink' => esc_url( get_permalink() ),
-					'excerpt'   => esc_html( wp_trim_words( get_the_excerpt(), 15 ) ),
-					'category'  => esc_html( $cat_name ),
+					'title'     => html_entity_decode( wp_strip_all_tags( get_the_title() ), ENT_QUOTES, 'UTF-8' ),
+					'permalink' => esc_url_raw( get_permalink() ),
+					'excerpt'   => html_entity_decode( wp_strip_all_tags( wp_trim_words( get_the_excerpt(), 15 ) ), ENT_QUOTES, 'UTF-8' ),
+					'category'  => html_entity_decode( wp_strip_all_tags( $cat_name ), ENT_QUOTES, 'UTF-8' ),
 				);
 			}
 			wp_reset_postdata();
@@ -97,6 +99,11 @@ class Ajax {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid parameters', 'yukdigitalz-knowledge-base' ) ) );
 		}
 
+		// Ensure the target post is a published knowledge base article
+		if ( get_post_type( $post_id ) !== 'yukdigitalz_kb_doc' || get_post_status( $post_id ) !== 'publish' ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Invalid documentation article.', 'yukdigitalz-knowledge-base' ) ) );
+		}
+
 		// Check cookie to prevent multiple votes from same browser session
 		$cookie_name = 'yukdigitalz_kb_voted_' . $post_id;
 		if ( isset( $_COOKIE[ $cookie_name ] ) ) {
@@ -125,17 +132,35 @@ class Ajax {
 		// Nonce check for security validation
 		check_ajax_referer( 'yukdigitalz_kb_ajax_nonce', 'security' );
 
-		$message          = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+		$message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+		if ( function_exists( 'mb_substr' ) ) {
+			$message = mb_substr( $message, 0, 500 );
+		} else {
+			$message = substr( $message, 0, 500 );
+		}
+
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- History JSON is decoded and each item is manually sanitized key-by-key below.
-		$chat_history_raw = isset( $_POST['history'] ) ? json_decode( wp_unslash( $_POST['history'] ), true ) : array();
+		$chat_history_raw = isset( $_POST['history'] ) ? json_decode( (string) wp_unslash( $_POST['history'] ), true ) : array();
 		$chat_history     = array();
 		if ( is_array( $chat_history_raw ) ) {
+			// Cap conversation history to the last 10 turns to prevent token quota abuse.
+			$chat_history_raw = array_slice( $chat_history_raw, -10 );
 			foreach ( $chat_history_raw as $msg ) {
 				if ( is_array( $msg ) ) {
-					$chat_history[] = array(
-						'role'    => isset( $msg['role'] ) ? sanitize_key( $msg['role'] ) : 'user',
-						'content' => isset( $msg['content'] ) ? sanitize_text_field( $msg['content'] ) : '',
-					);
+					$role    = isset( $msg['role'] ) ? sanitize_key( $msg['role'] ) : 'user';
+					$role    = in_array( $role, array( 'user', 'assistant', 'model' ), true ) ? $role : 'user';
+					$content = isset( $msg['content'] ) ? sanitize_text_field( (string) $msg['content'] ) : '';
+					if ( function_exists( 'mb_substr' ) ) {
+						$content = mb_substr( $content, 0, 1000 );
+					} else {
+						$content = substr( $content, 0, 1000 );
+					}
+					if ( '' !== $content ) {
+						$chat_history[] = array(
+							'role'    => $role,
+							'content' => $content,
+						);
+					}
 				}
 			}
 		}
@@ -144,12 +169,12 @@ class Ajax {
 			wp_send_json_error( array( 'message' => esc_html__( 'Message is empty.', 'yukdigitalz-knowledge-base' ) ) );
 		}
 
-		// Security Rate-Limiting Check (Hashed IP in Transients)
+		// Security Rate-Limiting Check (One-way SHA-256 Hashed IP in Transients)
 		$enable_rate_limit = (int) get_option( 'yukdigitalz_kb_enable_rate_limit', 1 );
 		if ( $enable_rate_limit ) {
-			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-			$hashed_ip = md5( $ip . 'yukdigitalz_kb_salt_security' );
-			$limit_key = 'yukdigitalz_kb_ratelimit_' . $hashed_ip;
+			$ip        = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+			$hashed_ip = substr( hash( 'sha256', $ip . wp_salt( 'nonce' ) ), 0, 32 );
+			$limit_key = 'yukdigitalz_kb_rl_' . $hashed_ip;
 			
 			$max_queries = (int) get_option( 'yukdigitalz_kb_rate_limit_count', 20 );
 			$limit_data = get_transient( $limit_key );
@@ -184,8 +209,10 @@ class Ajax {
 			'post_type'      => 'yukdigitalz_kb_doc',
 			'post_status'    => 'publish',
 			'posts_per_page' => 3,
+			'no_found_rows'  => true,
 			's'              => $message,
 		);
+		$args = apply_filters( 'yukdigitalz_kb_ai_context_query_args', $args, $message );
 		$search_query = new \WP_Query( $args );
 		$context      = '';
 
@@ -194,8 +221,9 @@ class Ajax {
 			while ( $search_query->have_posts() ) {
 				$search_query->the_post();
 				$context .= "Title: " . get_the_title() . "\n";
-				$context .= "Content:\n" . wp_strip_all_tags( wp_trim_words( get_the_content(), 250 ) ) . "\n\n";
+				$context .= "Content:\n" . wp_strip_all_tags( wp_trim_words( (string) get_the_content(), 250 ) ) . "\n\n";
 			}
+			wp_reset_postdata();
 		}
 
 		// Expose filter for PRO addon to modify/augment chat context (e.g. inject vector search context)
@@ -249,12 +277,12 @@ class Ajax {
 
 				if ( $builder->is_supported_for_text_generation() ) {
 					$result = $builder->generate_text();
-					if ( ! is_wp_error( $result ) ) {
+					if ( ! is_wp_error( $result ) && is_string( $result ) ) {
 						$ai_response = $result;
 					}
 				}
-			} catch ( \Exception $e ) {
-				// Suppress client instantiation crashes and allow fallback execution
+			} catch ( \Throwable $e ) {
+				// Suppress client instantiation or type crashes and allow fallback execution
 			}
 		}
 
