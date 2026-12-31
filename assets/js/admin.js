@@ -28,6 +28,12 @@ document.addEventListener('DOMContentLoaded', function() {
 			if (targetContent) {
 				targetContent.classList.add('active');
 			}
+
+			// Hide Save Changes footer on informational Upgrade to PRO tab
+			const adminFooter = document.querySelector('.yukdigitalz-kb-admin-footer');
+			if (adminFooter) {
+				adminFooter.style.display = (target === '#tab-upgrade_pro') ? 'none' : '';
+			}
 		});
 	});
 

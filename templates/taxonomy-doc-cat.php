@@ -104,10 +104,13 @@ if ( ! empty( $yukdigitalz_kb_subcats ) && ! is_wp_error( $yukdigitalz_kb_subcat
 				<?php foreach ( $yukdigitalz_kb_subcats as $yukdigitalz_kb_sub_cat ) :
 					$yukdigitalz_kb_sub_doc_count = \Shihela\YukdigitalzKnowledgeBase\Templates::get_category_doc_count( $yukdigitalz_kb_sub_cat );
 					$yukdigitalz_kb_recent_docs_query = new \WP_Query( array(
-						'post_type'      => 'yukdigitalz_kb_doc',
-						'post_status'    => 'publish',
-						'posts_per_page' => 3,
-						'tax_query'      => array(
+						'post_type'              => 'yukdigitalz_kb_doc',
+						'post_status'            => 'publish',
+						'posts_per_page'         => 3,
+						'no_found_rows'          => true,
+						'update_post_term_cache' => false,
+						// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Querying top 3 recent KB docs per subcategory card by indexed term_id.
+						'tax_query'              => array(
 							array(
 								'taxonomy'         => 'yukdigitalz_kb_cat',
 								'field'            => 'term_id',
@@ -175,10 +178,13 @@ if ( ! empty( $yukdigitalz_kb_subcats ) && ! is_wp_error( $yukdigitalz_kb_subcat
 			<?php
 			// Check if parent category also has direct posts assigned directly to it
 			$yukdigitalz_kb_parent_direct_query = new \WP_Query( array(
-				'post_type'      => 'yukdigitalz_kb_doc',
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-				'tax_query'      => array(
+				'post_type'              => 'yukdigitalz_kb_doc',
+				'post_status'            => 'publish',
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_term_cache' => false,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Querying direct KB docs assigned to the current parent category term_id.
+				'tax_query'              => array(
 					array(
 						'taxonomy'         => 'yukdigitalz_kb_cat',
 						'field'            => 'term_id',

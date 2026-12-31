@@ -226,6 +226,7 @@ class Templates {
 			'no_found_rows'          => false,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Filtering KB docs by indexed custom taxonomy term_id.
 			'tax_query'              => array(
 				array(
 					'taxonomy'         => 'yukdigitalz_kb_cat',
@@ -266,6 +267,7 @@ class Templates {
 		);
 
 		if ( $current_term ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Scoping adjacent navigation to the current KB category term_id.
 			$query_args['tax_query'] = array(
 				array(
 					'taxonomy'         => 'yukdigitalz_kb_cat',
@@ -384,6 +386,7 @@ class Templates {
 								'posts_per_page'         => -1,
 								'no_found_rows'          => true,
 								'update_post_term_cache' => false,
+								// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Listing KB docs for a single subcategory term_id in sidebar navigation.
 								'tax_query'              => array(
 									array(
 										'taxonomy'         => 'yukdigitalz_kb_cat',
@@ -451,6 +454,7 @@ class Templates {
 							'posts_per_page'         => -1,
 							'no_found_rows'          => true,
 							'update_post_term_cache' => false,
+							// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Listing direct KB docs for a parent category term_id in sidebar navigation.
 							'tax_query'              => array(
 								array(
 									'taxonomy'         => 'yukdigitalz_kb_cat',
@@ -494,6 +498,7 @@ class Templates {
 							'posts_per_page'         => -1,
 							'no_found_rows'          => true,
 							'update_post_term_cache' => false,
+							// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Listing KB docs for a top-level category term_id in sidebar navigation.
 							'tax_query'              => array(
 								array(
 									'taxonomy' => 'yukdigitalz_kb_cat',

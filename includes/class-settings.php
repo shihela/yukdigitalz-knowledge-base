@@ -16,6 +16,37 @@ class Settings {
 	public function init() {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_filter(
+			'plugin_action_links_' . plugin_basename( YUKDIGITALZ_KB_PATH . 'yukdigitalz-knowledge-base.php' ),
+			array( $this, 'add_plugin_action_links' )
+		);
+	}
+
+	/**
+	 * Checks whether the PRO addon plugin is installed and active.
+	 *
+	 * @return bool
+	 */
+	public static function is_pro_active() {
+		return defined( 'YUKDIGITALZ_KB_PRO_VERSION' ) || class_exists( 'Shihela\YukdigitalzKnowledgeBasePro\Plugin' );
+	}
+
+	/**
+	 * Adds Settings and (when Free-only) a subtle Go PRO link on the Plugins list row.
+	 *
+	 * @param array $links Existing plugin action links.
+	 * @return array
+	 */
+	public function add_plugin_action_links( $links ) {
+		$settings_link = '<a href="' . esc_url( admin_url( 'options-general.php?page=yukdigitalz-kb' ) ) . '">' . esc_html__( 'Settings', 'yukdigitalz-knowledge-base' ) . '</a>';
+		array_unshift( $links, $settings_link );
+
+		if ( ! self::is_pro_active() ) {
+			$pro_url = 'https://store.yukdigitalz.com/product/yukdigitalz-knowledge-base-pro/';
+			$links[] = '<a href="' . esc_url( $pro_url ) . '" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 700;">' . esc_html__( 'Upgrade to PRO', 'yukdigitalz-knowledge-base' ) . '</a>';
+		}
+
+		return $links;
 	}
 
 	/**
@@ -180,6 +211,14 @@ class Settings {
 
 		$tabs = apply_filters( 'yukdigitalz_kb_settings_tabs', $tabs );
 
+		// Append non-intrusive Upgrade to PRO tab inside plugin settings when PRO is not active.
+		if ( ! self::is_pro_active() ) {
+			$tabs['upgrade_pro'] = array(
+				'label' => __( 'Upgrade to PRO', 'yukdigitalz-knowledge-base' ),
+				'icon'  => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+			);
+		}
+
 		settings_errors( 'yukdigitalz_kb_messages' );
 		?>
 		<div class="wrap yukdigitalz-kb-admin-wrap">
@@ -194,7 +233,7 @@ class Settings {
 						</div>
 						<div class="yukdigitalz-kb-brand-meta">
 							<span class="yukdigitalz-kb-brand-name">Yukdigitalz KB</span>
-							<span class="yukdigitalz-kb-brand-version">v<?php echo esc_html( defined( 'YUKDIGITALZ_KB_VERSION' ) ? YUKDIGITALZ_KB_VERSION : '1.2.1' ); ?> Free</span>
+							<span class="yukdigitalz-kb-brand-version">v<?php echo esc_html( defined( 'YUKDIGITALZ_KB_VERSION' ) ? YUKDIGITALZ_KB_VERSION : '1.2.1' ); ?> <?php echo self::is_pro_active() ? esc_html__( 'PRO', 'yukdigitalz-knowledge-base' ) : esc_html__( 'Free', 'yukdigitalz-knowledge-base' ); ?></span>
 						</div>
 					</div>
 					<nav class="nav-tab-wrapper yukdigitalz-kb-nav-tabs">
@@ -530,6 +569,54 @@ class Settings {
 
 				<!-- Action hook for PRO addon settings tab content -->
 				<?php do_action( 'yukdigitalz_kb_render_tab_content' ); ?>
+
+				<?php if ( ! self::is_pro_active() ) : ?>
+				<!-- TAB: UPGRADE TO PRO (WordPress.org compliant, only visible inside plugin settings) -->
+				<div id="tab-upgrade_pro" class="yukdigitalz-kb-tab-content">
+					<div class="yukdigitalz-kb-pro-hero">
+						<span class="yukdigitalz-kb-pro-pill"><?php esc_html_e( 'Yukdigitalz Knowledge Base PRO', 'yukdigitalz-knowledge-base' ); ?></span>
+						<h2><?php esc_html_e( 'Scale Your Documentation Into an Enterprise Support Engine', 'yukdigitalz-knowledge-base' ); ?></h2>
+						<p class="description">
+							<?php esc_html_e( 'Unlock semantic AI vector search, role-based private documentation, interactive video chapters, versioned docs, and site-wide instant help — with modular feature flags and one-click updates.', 'yukdigitalz-knowledge-base' ); ?>
+						</p>
+						<div class="yukdigitalz-kb-pro-cta-row">
+							<a href="<?php echo esc_url( 'https://store.yukdigitalz.com/product/yukdigitalz-knowledge-base-pro/' ); ?>" target="_blank" rel="noopener noreferrer" class="yukdigitalz-kb-pro-cta-primary">
+								<?php esc_html_e( 'Get Yukdigitalz KB PRO', 'yukdigitalz-knowledge-base' ); ?> &rarr;
+							</a>
+							<a href="<?php echo esc_url( 'https://yukdigitalz.com/yukdigitalz-knowledge-base' ); ?>" target="_blank" rel="noopener noreferrer" class="yukdigitalz-kb-pro-cta-secondary">
+								<?php esc_html_e( 'Explore Documentation', 'yukdigitalz-knowledge-base' ); ?>
+							</a>
+						</div>
+					</div>
+
+					<div class="yukdigitalz-kb-pro-features-grid">
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'Semantic Vector Search & AI RAG', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Upgrade keyword search to Gemini vector embeddings with automatic indexing on publish and cosine-similarity matching for Live Search & AI Chat.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'Role-Based Access Control', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Restrict internal or customer-only documentation across pages, video players, AJAX search, AI Chat context, and WordPress REST API.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'Interactive Video Chapters', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Add clickable timestamp markers under YouTube, Vimeo, and HTML5 walkthroughs so readers jump directly to the exact moment.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'Product Documentation Versioning', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Publish multi-version docs (v1.0, v2.0) with an interactive version switcher, latest release badges, and outdated version warning banners.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'Search Analytics & CSV Export', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Track failed zero-result searches with 1-click "Write Article" shortcuts, KPI cards, and secure CSV exports.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+						<div class="yukdigitalz-kb-pro-feature-card">
+							<h3><?php esc_html_e( 'PDF Export, Help Beacon & Q&A Forum', 'yukdigitalz-knowledge-base' ); ?></h3>
+							<p><?php esc_html_e( 'Offer print-optimized one-click PDF downloads, a site-wide live search Help Beacon, and an inline community Q&A discussion drawer.', 'yukdigitalz-knowledge-base' ); ?></p>
+						</div>
+					</div>
+				</div>
+				<?php endif; ?>
 
 						<div class="yukdigitalz-kb-admin-footer">
 							<?php submit_button(); ?>

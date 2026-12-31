@@ -75,6 +75,8 @@ This plugin supports optional third-party integrations:
 * Added documented theme template override path support (`your-theme/yukdigitalz-kb/`) alongside legacy root-level template overrides.
 * Registered `_yukdigitalz_kb_video_url` post meta via `register_post_meta()` for Block Editor and REST API compatibility.
 * Localized admin confirmation and status strings and added missing `yukdigitalz_kb_enable_doc_navigation` cleanup in `uninstall.php`.
+* Optimized taxonomy queries with `no_found_rows` / `update_post_term_cache` and resolved all WordPress.org Plugin Check (PCP) warnings.
+* Added a WordPress.org-compliant Upgrade to PRO overview tab inside Settings and Plugins action link (automatically hidden when PRO is active).
 
 = 1.2.0 =
 * Added Video Tutorial Documentation feature: dedicated Video Walkthrough meta box for YouTube, Vimeo, and WordPress oEmbed links.

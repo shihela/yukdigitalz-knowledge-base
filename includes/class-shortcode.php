@@ -126,10 +126,13 @@ class Shortcode {
 									foreach ( $sub_categories as $sub_cat ) {
 										$sub_count = \Shihela\YukdigitalzKnowledgeBase\Templates::get_category_doc_count( $sub_cat );
 										$sub_doc_query = new \WP_Query( array(
-											'post_type'      => 'yukdigitalz_kb_doc',
-											'post_status'    => 'publish',
-											'posts_per_page' => absint( $atts['limit'] ),
-											'tax_query'      => array(
+											'post_type'              => 'yukdigitalz_kb_doc',
+											'post_status'            => 'publish',
+											'posts_per_page'         => absint( $atts['limit'] ),
+											'no_found_rows'          => true,
+											'update_post_term_cache' => false,
+											// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Querying limited KB docs for subcategory card by indexed term_id.
+											'tax_query'              => array(
 												array(
 													'taxonomy'         => $taxonomy,
 													'field'            => 'term_id',
@@ -200,10 +203,13 @@ class Shortcode {
 								} else {
 									// No subcategories - display top category direct articles as a card
 									$doc_query = new \WP_Query( array(
-										'post_type'      => 'yukdigitalz_kb_doc',
-										'post_status'    => 'publish',
-										'posts_per_page' => absint( $atts['limit'] ),
-										'tax_query'      => array(
+										'post_type'              => 'yukdigitalz_kb_doc',
+										'post_status'            => 'publish',
+										'posts_per_page'         => absint( $atts['limit'] ),
+										'no_found_rows'          => true,
+										'update_post_term_cache' => false,
+										// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Querying limited KB docs for category card by indexed term_id.
+										'tax_query'              => array(
 											array(
 												'taxonomy' => $taxonomy,
 												'field'    => 'term_id',
